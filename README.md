@@ -1,30 +1,49 @@
 # ml_start
-## ДЗ1
-Бинарная классификация: предсказать, завершится ли сессия на сайте покупкой (`Revenue`).
+## ДЗ2
 
-Выбран датасет **Online Shoppers Purchasing Intention**
+**Home Credit Default Risk**
+https://www.kaggle.com/competitions/home-credit-default-risk/
 
-Почему:
-- понятная прикладная задача (конверсия в покупку),
-- есть и числовые, и категориальные признаки,
-- выраженный дисбаланс классов, удобно сравнивать метрики и модели.
+метрика соревнования - **ROC-AUC**
 
-### Гипотезы (до начала работы)
-1. У `Returning_Visitor` доля покупок выше, чем у `New_Visitor`, и `VisitorType` заметно влияет на качество модели.
-2. Из-за дисбаланса классов accuracy будет завышенной, а F1 заметно ниже - ориентироваться лучше на F1 / ROC-AUC.
-3. Дерево решений обойдёт логистическую регрессию из-за нелинейных зависимостей.
-4. LogReg с L1 будет не хуже LogReg с L2.
-5. Модель на топ-признаках (`SelectKBest`) даст качество, близкое к полной модели.
-6. `PageValues`, `BounceRates` и `ExitRates` полезнее для модели, чем `Browser`, `Region` и `OperatingSystems`.
-7. `GridSearch` / `RandomizedSearch` улучшит качество относительно дефолтных гиперпараметров.
+<img width="1521" height="400" alt="image" src="https://github.com/user-attachments/assets/6e76316b-37a2-445d-9d79-b0fe9b328dcb" />
+примерно 4410 место из 7180 (61%)
 
-### Краткие результаты
-| Гипотеза | Вердикт | Комментарий |
-|---|---|---|
-| 1. VisitorType | Частично | Признак влияет и попадает в топ отобранных, но по графику в EDA видно, что наоборот доля новых покупателей выше |
-| 2. Accuracy vs F1 | Подтверждена | У LogReg accuracy ≈ 0.88, F1 ≈ 0.49 - accuracy завышена из-за дисбаланса |
-| 3. Tree > LogReg | Частично | По ROC-AUC лучше LogReg (~0.89 vs ~0.74), по F1 лучше дерево (особенно после подбора гиперпараметров) |
-| 4. L1 не хуже L2 | Подтверждена | L1 и L2 дали почти одинаковые метрики |
-| 5. SelectKBest | Подтверждена | Уже на 10–30 признаках ROC-AUC/F1 не хуже полной модели (75 признаков) |
-| 6. PageValues / Bounce / Exit | Подтверждена | `PageValues` - самый сильный признак; `ExitRates` и `BounceRates` тоже в топе |
-| 7. Подбор гиперпараметров | Подтверждена | LogReg F1: 0.511 -> 0.616; дерево F1: 0.554 -> 0.647 |
+
+### Ход экспериментов с моделями и признаками:
+1) с данными только из application_train построила как baseline RandomForest, потом в качестве базовых моделей выбрала бустинги XGBoost и LightGBM 
+2) далее кросс-валидация и подбор гиперпараметров (Randomized Search), но метрика упала с этими параметрами
+3) пробные ансамбли: 
+- блендинг (LGBM + XGB + RF -> LogReg) немного улучшился результат
+- стекинг (LGBM + RF + LogReg + XGB -> LogReg) почти одинаковый результат с блендингом
+4) сгенерировала новые признаки только из application_train 
+5) усложнила стекинг до (GaussianNB + LGBM + XGB + LogReg + DecisionTree + LinearSVC + KNN -> LogReg), пробовала разные комбинации некоторые были сильно затратными по памяти и времени, так отказалась от RF и заменила SVM на LinearSVC
+6) далее создала новые признаки из bureau и previos_application, базовые модели и финальная версия ансамбля показали результат лучше
+7) добавила признаки из bureau_balance и POS_CASH_balance, ещё улучшились результаты у базовых моделей и ансамбля
+
+### Инструкция по воспроизведению:
+1. Установить зависимости:
+```
+python -m venv venv
+#Windows:
+venv\Scripts\activate
+#Linux/macOS:
+source venv/bin/activate
+pip install -r requirements.txt
+```
+
+3. Скачать датасет: https://www.kaggle.com/competitions/home-credit-default-risk/data
+4. Распаковать csv-файлы в папку home_credit_default_risk
+
+Нужные файлы:
+- application_train.csv
+- application_test.csv
+- bureau.csv
+- bureau_balance.csv
+- previous_application.csv
+- POS_CASH_balance.csv
+5. В терминале ввести команду: 
+```
+jupyter notebook ml_start/hw2.ipynb
+```
+6. Запускать ячейки по порядку сверху вниз.
