@@ -44,6 +44,6 @@ pip install -r requirements.txt
 - POS_CASH_balance.csv
 5. В терминале ввести команду: 
 ```
-jupyter notebook ml_start/hw2.ipynb
+jupyter notebook hw2.ipynb
 ```
 6. Запускать ячейки по порядку сверху вниз.
